@@ -3,6 +3,14 @@ export type {
   Position, LayoutConstraints, TextStyle,
   TextElement, ImageElement, ShapeElement, ContainerElement, LayoutElement,
   Background, Frame, ContentSpec,
+  // Phase 1
+  DropShadow, Transform, BlendMode, ElementEffects,
+  // Phase 3
+  ImageFilters,
+  // Phase 4
+  GradientFill,
+  // Phase 6
+  FramePostProcess,
 } from './types.ts'
 
 // Schemas

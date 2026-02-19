@@ -1,4 +1,4 @@
-import type { LayoutElement, Frame, TextElement, ShapeElement, ImageElement, ContainerElement } from './types.ts'
+import type { LayoutElement, Frame, TextElement, ShapeElement, ImageElement, ContainerElement, ElementEffects, GradientFill, Background } from './types.ts'
 import type { BrandPack } from '../brand/types.ts'
 import { resolveTokenOrValue } from '../brand/resolve.ts'
 
@@ -8,18 +8,26 @@ export function resolveFrame(frame: Frame, brand: BrandPack, defaultDimensions: 
     ...frame,
     width: frame.width ?? defaultDimensions.width,
     height: frame.height ?? defaultDimensions.height,
-    background: frame.background ? {
-      ...frame.background,
-      color: frame.background.color ? resolveTokenOrValue(frame.background.color, brand) : undefined,
-      gradient: frame.background.gradient ? {
-        ...frame.background.gradient,
-        stops: frame.background.gradient.stops.map(s => ({
-          ...s,
-          color: resolveTokenOrValue(s.color, brand),
-        })),
-      } : undefined,
-    } : undefined,
+    background: frame.background ? resolveBackground(frame.background, brand) : undefined,
     elements: frame.elements.map(el => resolveElement(el, brand)),
+  }
+}
+
+function resolveBackground(bg: Background, brand: BrandPack): Background {
+  return {
+    ...bg,
+    color: bg.color ? resolveTokenOrValue(bg.color, brand) : undefined,
+    gradient: bg.gradient ? {
+      ...bg.gradient,
+      stops: bg.gradient.stops.map(s => ({
+        ...s,
+        color: resolveTokenOrValue(s.color, brand),
+      })),
+    } : undefined,
+    overlay: bg.overlay ? {
+      ...bg.overlay,
+      color: resolveTokenOrValue(bg.overlay.color, brand),
+    } : undefined,
   }
 }
 
@@ -32,27 +40,66 @@ function resolveElement(el: LayoutElement, brand: BrandPack): LayoutElement {
   }
 }
 
-function resolveTextElement(el: TextElement, brand: BrandPack): TextElement {
-  if (!el.style) return el
+function resolveEffects(effects: ElementEffects | undefined, brand: BrandPack): ElementEffects | undefined {
+  if (!effects) return undefined
   return {
-    ...el,
-    style: {
-      ...el.style,
-      color: el.style.color ? resolveTokenOrValue(el.style.color, brand) : undefined,
-      family: el.style.family ? resolveTokenOrValue(el.style.family, brand) : undefined,
-    },
+    ...effects,
+    dropShadow: effects.dropShadow ? {
+      ...effects.dropShadow,
+      color: resolveTokenOrValue(effects.dropShadow.color, brand),
+    } : undefined,
   }
 }
 
-function resolveImageElement(el: ImageElement, _brand: BrandPack): ImageElement {
-  return el
+function resolveGradientFill(fill: string | GradientFill | undefined, brand: BrandPack): string | GradientFill | undefined {
+  if (!fill) return undefined
+  if (typeof fill === 'string') return resolveTokenOrValue(fill, brand)
+  return {
+    ...fill,
+    stops: fill.stops.map(s => ({
+      ...s,
+      color: resolveTokenOrValue(s.color, brand),
+    })),
+  }
+}
+
+function resolveTextElement(el: TextElement, brand: BrandPack): TextElement {
+  const resolved: TextElement = { ...el }
+
+  if (el.style) {
+    resolved.style = {
+      ...el.style,
+      color: el.style.color ? resolveTokenOrValue(el.style.color, brand) : undefined,
+      family: el.style.family ? resolveTokenOrValue(el.style.family, brand) : undefined,
+      textShadow: el.style.textShadow ? {
+        ...el.style.textShadow,
+        color: resolveTokenOrValue(el.style.textShadow.color, brand),
+      } : undefined,
+      textStroke: el.style.textStroke ? {
+        ...el.style.textStroke,
+        color: resolveTokenOrValue(el.style.textStroke.color, brand),
+      } : undefined,
+    }
+  }
+
+  resolved.effects = resolveEffects(el.effects, brand)
+  return resolved
+}
+
+function resolveImageElement(el: ImageElement, brand: BrandPack): ImageElement {
+  return {
+    ...el,
+    tint: el.tint ? resolveTokenOrValue(el.tint, brand) : undefined,
+    effects: resolveEffects(el.effects, brand),
+  }
 }
 
 function resolveShapeElement(el: ShapeElement, brand: BrandPack): ShapeElement {
   return {
     ...el,
-    fill: el.fill ? resolveTokenOrValue(el.fill, brand) : undefined,
+    fill: resolveGradientFill(el.fill, brand),
     stroke: el.stroke ? resolveTokenOrValue(el.stroke, brand) : undefined,
+    effects: resolveEffects(el.effects, brand),
   }
 }
 
@@ -60,5 +107,6 @@ function resolveContainerElement(el: ContainerElement, brand: BrandPack): Contai
   return {
     ...el,
     elements: el.elements.map(child => resolveElement(child, brand)),
+    effects: resolveEffects(el.effects, brand),
   }
 }

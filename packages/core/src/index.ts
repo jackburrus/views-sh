@@ -16,6 +16,8 @@ export type {
   Position, LayoutConstraints, TextStyle,
   TextElement, ImageElement, ShapeElement, ContainerElement, LayoutElement,
   Background, Frame, ContentSpec,
+  DropShadow, Transform, BlendMode, ElementEffects,
+  ImageFilters, GradientFill, FramePostProcess,
 } from './layout/index.ts'
 export {
   textElementSchema, imageElementSchema, shapeElementSchema,

@@ -304,6 +304,17 @@ const frame: Frame = {
     lineHeight: 1.4,          // line height multiplier
     opacity: 0.9,             // 0-1
     maxLines: 3,              // truncate after N lines
+    fontStyle: 'italic',      // 'normal' | 'italic'
+    letterSpacing: 2,         // letter spacing in px
+    textDecoration: 'underline', // 'none' | 'underline' | 'line-through'
+    textTransform: 'uppercase',  // 'none' | 'uppercase' | 'lowercase' | 'capitalize'
+    textShadow: {             // text-specific shadow
+      offsetX: 2, offsetY: 2,
+      blur: 4, color: '#000',
+    },
+    textStroke: {             // outlined text (stroke rendered behind fill)
+      width: 2, color: '#000',
+    },
   },
   layout: {
     x: 80,                    // absolute px, percentage, or anchor
@@ -313,6 +324,7 @@ const frame: Frame = {
     anchor: 'top-left',       // anchor point for positioning
     padding: 16,              // uniform padding, or { top, right, bottom, left }
   },
+  effects: { /* see Element Effects below */ },
 }
 ```
 
@@ -324,8 +336,24 @@ const frame: Frame = {
   src: './photo.jpg',         // file path, URL, or data URI
   fit: 'cover',              // 'cover' | 'contain' | 'fill' | 'none'
   opacity: 0.8,
-  borderRadius: 16,
+  borderRadius: 16,          // rounded corners (raster-precise masking)
   layout: { x: 0, y: 0, width: 1080, height: 600 },
+  effects: { /* see Element Effects below */ },
+
+  // Image processing filters (applied via sharp)
+  filters: {
+    blur: 2,                 // gaussian blur radius
+    grayscale: true,         // convert to grayscale
+    sepia: true,             // sepia tone via recomb matrix
+    brightness: 1.2,         // multiplier (1 = normal)
+    contrast: 0.9,           // multiplier (1 = normal)
+    saturation: 1.5,         // multiplier (1 = normal)
+    hue: 45,                 // degrees rotation
+  },
+  crop: { focus: 'attention' },  // smart crop: 'entropy' | 'attention' | 'center'
+  tint: '@accent',           // color tint (brand token or hex)
+  mask: './mask.png',        // alpha mask image
+  blendMode: 'multiply',    // composite blend mode
 }
 ```
 
@@ -334,13 +362,35 @@ const frame: Frame = {
 ```ts
 {
   type: 'shape',
-  shape: 'rect',             // 'rect' | 'circle' | 'line'
-  fill: '@accent',           // fill color or brand token
+  shape: 'rect',             // 'rect' | 'circle' | 'line' | 'ellipse' | 'polygon' | 'path'
+  fill: '@accent',           // fill color, brand token, or gradient (see below)
   stroke: '#ffffff',
   strokeWidth: 2,
   opacity: 0.5,
   borderRadius: 8,
   layout: { x: 100, y: 100, width: 200, height: 200 },
+  effects: { /* see Element Effects below */ },
+
+  // Polygon-specific
+  points: 6,                 // number of vertices (3=triangle, 5=pentagon, 6=hexagon)
+  innerRadius: 0.4,          // 0-1, creates a star shape
+
+  // Path-specific (when shape='path')
+  path: 'M10 80 C 40 10, 65 10, 95 80',  // SVG path d attribute
+}
+
+// Gradient fill on any shape
+{
+  type: 'shape',
+  shape: 'rect',
+  fill: {
+    type: 'linear',          // 'linear' | 'radial'
+    angle: 90,
+    stops: [
+      { offset: 0, color: '@primary' },
+      { offset: 1, color: '@accent', opacity: 0.8 },
+    ],
+  },
 }
 ```
 
@@ -354,12 +404,39 @@ Containers group elements with a layout direction:
   direction: 'column',       // 'row' | 'column'
   gap: 16,                   // spacing between children
   layout: { x: 80, y: 200, width: 920 },
+  effects: { /* see Element Effects below */ },
   elements: [
     { type: 'text', content: 'Item 1', style: { size: 32 } },
     { type: 'text', content: 'Item 2', style: { size: 32 } },
     { type: 'text', content: 'Item 3', style: { size: 32 } },
   ],
 }
+```
+
+#### Element Effects
+
+All element types (`text`, `image`, `shape`, `container`) support an `effects` property for visual effects rendered via SVG filters and transforms:
+
+```ts
+effects: {
+  dropShadow: {
+    offsetX: 4, offsetY: 4,
+    blur: 8,
+    color: '#000000',        // brand token or hex
+    spread: 2,               // optional spread radius
+  },
+  blur: 3,                   // gaussian blur
+  blendMode: 'multiply',    // SVG mix-blend-mode
+  transform: {
+    rotate: 15,              // degrees
+    scale: 1.2,              // uniform, or { x: 1.5, y: 0.8 }
+    skewX: 10,               // degrees
+    skewY: 5,                // degrees
+  },
+}
+```
+
+Available blend modes: `normal`, `multiply`, `screen`, `overlay`, `darken`, `lighten`, `color-dodge`, `color-burn`, `hard-light`, `soft-light`, `difference`, `exclusion`
 ```
 
 ### Positioning
@@ -421,6 +498,20 @@ background: {
     src: './bg.jpg',
     fit: 'cover',
     opacity: 0.3,
+    blur: 10,                // frosted glass effect
+    filters: {               // same filters as image elements
+      grayscale: true,
+      brightness: 0.8,
+    },
+  },
+}
+
+// Color overlay (composited on top of image/color/gradient)
+background: {
+  image: { src: './bg.jpg', fit: 'cover' },
+  overlay: {
+    color: '@primary',       // brand token or hex
+    opacity: 0.6,            // 0-1
   },
 }
 ```
@@ -835,12 +926,41 @@ const paths = await renderFrames(frames, {
 // ['./output/frame-01.png', './output/frame-02.png', ...]
 ```
 
+### Frame Post-Processing
+
+Frames support post-processing effects applied after all elements are composited:
+
+```ts
+const frame: Frame = {
+  elements: [/* ... */],
+  background: { color: '#1a1a2e' },
+  postProcess: {
+    vignette: {
+      intensity: 0.6,        // 0-1, how dark the edges get
+      radius: 0.4,           // 0-1, how far the vignette extends inward
+    },
+    colorGrade: {
+      brightness: 1.1,       // multiplier
+      saturation: 0.9,       // multiplier
+      hue: 15,               // degrees rotation
+      gamma: 1.2,            // gamma correction
+    },
+    grain: {
+      intensity: 0.3,        // 0-1, strength of film grain overlay
+    },
+  },
+}
+```
+
 ### How Rendering Works
 
 1. **Token resolution** — `@primary`, `@heading` etc. are resolved to concrete values via `resolveFrame()`
-2. **SVG generation** — `buildFrameSvg()` creates an SVG with all text, shape, and container elements
+2. **SVG generation** — `buildFrameSvg()` creates SVG with text, shapes, containers, filters, and transforms
 3. **Rasterization** — `sharp` converts SVG to PNG at the target dimensions
-4. **Image compositing** — Image elements (file/URL) are loaded and composited as overlays via `sharp`
+4. **Layer compositing** — Elements are grouped into SVG layers and raster layers based on blend modes; each group is composited in order
+5. **Image processing** — Image elements are loaded and processed through sharp (filters, smart crop, tint, masks, border radius, blend modes)
+6. **Background compositing** — Background images are processed separately (blur, filters, opacity) and composited before element layers
+7. **Post-processing** — Vignette, color grading, and grain effects are applied to the final composited frame
 
 ### Direct SVG Access
 
