@@ -1,0 +1,24 @@
+{
+  "name": "views",
+  "version": "0.0.1",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./platforms": "./src/platforms/index.ts",
+    "./providers": "./src/providers/index.ts",
+    "./actions": "./src/actions/index.ts",
+    "./steps": "./src/steps/index.ts",
+    "./eval": "./src/eval/index.ts",
+    "./lint": "./src/lint/index.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.77.0",
+    "sharp": "^0.34.5",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  }
+}

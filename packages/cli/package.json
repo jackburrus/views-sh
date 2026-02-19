@@ -1,0 +1,18 @@
+{
+  "name": "@views/cli",
+  "version": "0.0.1",
+  "type": "module",
+  "main": "src/index.ts",
+  "bin": {
+    "views": "src/index.ts"
+  },
+  "dependencies": {
+    "views": "workspace:*",
+    "@clack/prompts": "^1.0.1",
+    "citty": "^0.2.1",
+    "consola": "^3.4.2"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  }
+}

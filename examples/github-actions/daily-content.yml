@@ -1,0 +1,111 @@
+# Example GitHub Actions workflow for automated daily content drafts
+# This runs a Views pipeline on a schedule and uploads artifacts
+#
+# Prerequisites:
+# 1. Add ANTHROPIC_API_KEY to repository secrets
+# 2. Have views.config.ts and brand.views.ts in your repo root
+# 3. Install: bun install
+
+name: Daily Content Drafts
+
+on:
+  schedule:
+    # Run at 8am UTC every weekday
+    - cron: '0 8 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: 'Content topic'
+        required: true
+        default: '5 developer productivity tips'
+      pipeline:
+        description: 'Pipeline to run'
+        required: true
+        default: 'weekly-series'
+      variants:
+        description: 'Number of variants'
+        required: false
+        default: '3'
+
+env:
+  ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Restore Views cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.views/cache
+          key: views-cache-${{ hashFiles('views.config.ts', 'brand.views.ts') }}
+          restore-keys: views-cache-
+
+      - name: Run doctor check
+        run: bunx views doctor --json
+
+      - name: Generate content
+        id: generate
+        run: |
+          TOPIC="${{ github.event.inputs.topic || '5 developer productivity tips' }}"
+          PIPELINE="${{ github.event.inputs.pipeline || 'weekly-series' }}"
+          VARIANTS="${{ github.event.inputs.variants || '3' }}"
+
+          RESULT=$(bunx views run "$PIPELINE" \
+            --topic "$TOPIC" \
+            --variants "$VARIANTS" \
+            --pick 1 \
+            --json)
+
+          echo "$RESULT" > run-result.json
+
+          # Extract run ID
+          RUN_ID=$(echo "$RESULT" | jq -r '.runId')
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "status=$(echo "$RESULT" | jq -r '.status')" >> "$GITHUB_OUTPUT"
+
+      - name: Pack run
+        if: steps.generate.outputs.status == 'completed'
+        run: |
+          bunx views pack ${{ steps.generate.outputs.run_id }} --json > pack-result.json
+
+      - name: Upload content artifacts
+        if: steps.generate.outputs.status == 'completed'
+        uses: actions/upload-artifact@v4
+        with:
+          name: content-${{ steps.generate.outputs.run_id }}
+          path: |
+            .views/runs/${{ steps.generate.outputs.run_id }}/
+            .views/packs/${{ steps.generate.outputs.run_id }}.tar.gz
+          retention-days: 30
+
+      - name: Upload run result
+        uses: actions/upload-artifact@v4
+        with:
+          name: run-result
+          path: run-result.json
+
+      - name: Summary
+        run: |
+          echo "## Content Generation Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- **Run ID:** \`${{ steps.generate.outputs.run_id }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Status:** ${{ steps.generate.outputs.status }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          if [ -f run-result.json ]; then
+            echo "### Steps" >> $GITHUB_STEP_SUMMARY
+            echo '```json' >> $GITHUB_STEP_SUMMARY
+            jq '.steps' run-result.json >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+          fi

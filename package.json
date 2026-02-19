@@ -1,0 +1,13 @@
+{
+  "name": "views.sh",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "devDependencies": {
+    "@types/bun": "latest",
+    "turbo": "^2.8.10",
+    "typescript": "^5"
+  }
+}
