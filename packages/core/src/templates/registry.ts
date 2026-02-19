@@ -28,3 +28,18 @@ export function registerTemplates(tpls: Template[]): void {
     templates.set(t.id, t)
   }
 }
+
+/** Find templates matching optional filters */
+export function findTemplates(opts?: { platform?: string; tags?: string[] }): Template[] {
+  const all = Array.from(templates.values())
+  if (!opts) return all
+
+  return all.filter(t => {
+    if (opts.platform && t.platform !== opts.platform) return false
+    if (opts.tags?.length) {
+      const tplTags = t.tags ?? []
+      if (!opts.tags.some(tag => tplTags.includes(tag))) return false
+    }
+    return true
+  })
+}

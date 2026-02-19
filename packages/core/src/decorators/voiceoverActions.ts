@@ -1,6 +1,6 @@
 import type { ViewsClient } from '../client/types.ts'
 import { generateVoiceover, type TTSProvider } from '../actions/voiceover/index.ts'
-import type { Slide } from '../renderers/types.ts'
+import type { Slide } from '../actions/slideshow/generateSlideshow.ts'
 
 export type VoiceoverActionParams = {
   slides: Slide[]

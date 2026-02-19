@@ -1,113 +1,84 @@
-import sharp from 'sharp'
 import type { Template } from '../types.ts'
-import type { Slide } from '../../renderers/types.ts'
-import type { BrandPack } from '../../brand/types.ts'
-
-function escapeXml(str: string): string {
-  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-}
-
-function wrapText(text: string, maxChars: number): string[] {
-  const words = text.split(' ')
-  const lines: string[] = []
-  let current = ''
-  for (const word of words) {
-    if (current.length + word.length + 1 > maxChars) {
-      if (current) lines.push(current)
-      current = word
-    } else {
-      current = current ? `${current} ${word}` : word
-    }
-  }
-  if (current) lines.push(current)
-  return lines
-}
 
 export const devlogTemplate: Template = {
   id: 'tiktok-devlog',
   name: 'TikTok Devlog',
   platform: 'tiktok',
-
-  async renderSlide(params) {
-    const { slide, index, total, brand, dimensions } = params
-    const { width, height } = dimensions
-
-    const bgColor = '#0d1117' // GitHub dark
-    const accentColor = brand.visual.colors[3] ?? brand.visual.colors[0] ?? '#e94560'
-    const textColor = '#e6edf3'
-    const dimColor = '#8b949e'
-    const monoFont = brand.visual.fonts[1] ?? 'monospace'
-
-    const topPad = 180
-    const sidePad = 80
-    const contentWidth = width - sidePad * 2
-
-    const headingSize = 56
-    const bodySize = 38
-    const charsPerLine = Math.floor(contentWidth / (bodySize * 0.5))
-
-    const elements: string[] = []
-
-    // Top accent bar
-    elements.push(`<rect x="0" y="0" width="${width}" height="4" fill="${accentColor}"/>`)
-
-    // Terminal-style header
-    elements.push(`<circle cx="${sidePad + 12}" cy="40" r="8" fill="#ff5f56"/>`)
-    elements.push(`<circle cx="${sidePad + 38}" cy="40" r="8" fill="#ffbd2e"/>`)
-    elements.push(`<circle cx="${sidePad + 64}" cy="40" r="8" fill="#27c93f"/>`)
-
-    let y = topPad
-
-    // Heading with prompt-style prefix
-    if (slide.heading) {
-      const headingLines = wrapText(slide.heading, Math.floor(contentWidth / (headingSize * 0.5)))
-      for (let i = 0; i < headingLines.length; i++) {
-        const prefix = i === 0 ? '$ ' : '  '
-        elements.push(
-          `<text x="${sidePad}" y="${y}" font-family="${escapeXml(monoFont)}" font-size="${headingSize}" font-weight="bold" fill="${accentColor}">${escapeXml(prefix)}</text>`
-        )
-        elements.push(
-          `<text x="${sidePad + headingSize * 1.2}" y="${y}" font-family="${escapeXml(monoFont)}" font-size="${headingSize}" font-weight="bold" fill="${textColor}">${escapeXml(headingLines[i]!)}</text>`
-        )
-        y += headingSize * 1.4
-      }
-      y += 40
+  description: 'Terminal/code-style devlog slides for TikTok',
+  tags: ['text', 'carousel', 'devlog', 'code'],
+  dimensions: { width: 1080, height: 1920 },
+  slots: [
+    { name: 'heading', accepts: ['text'], description: 'Command-style heading' },
+    { name: 'body', accepts: ['text'], required: true, description: 'Code-block body text' },
+    { name: 'footnote', accepts: ['text'], description: 'Comment-style footnote' },
+  ],
+  baseFrame({ slotValues, index, total }) {
+    return {
+      background: { color: '#0d1117' },
+      elements: [
+        // Top accent bar
+        {
+          type: 'shape' as const,
+          shape: 'rect' as const,
+          fill: '@accent',
+          layout: { x: 0, y: 0, width: 1080, height: 4 },
+        },
+        // Terminal dots
+        {
+          type: 'shape' as const,
+          shape: 'circle' as const,
+          fill: '#ff5f56',
+          layout: { x: 84, y: 32, width: 16, height: 16 },
+        },
+        {
+          type: 'shape' as const,
+          shape: 'circle' as const,
+          fill: '#ffbd2e',
+          layout: { x: 110, y: 32, width: 16, height: 16 },
+        },
+        {
+          type: 'shape' as const,
+          shape: 'circle' as const,
+          fill: '#27c93f',
+          layout: { x: 136, y: 32, width: 16, height: 16 },
+        },
+        // Heading with prompt prefix
+        ...(slotValues.heading ? [{
+          type: 'text' as const,
+          content: `$ ${slotValues.heading}`,
+          style: { family: '@body', size: 56, weight: 'bold' as const, color: '#e6edf3' },
+          layout: { x: 80, y: 180, width: 920 },
+        }] : []),
+        // Code block background
+        {
+          type: 'shape' as const,
+          shape: 'rect' as const,
+          fill: '#161b22',
+          borderRadius: 8,
+          layout: { x: 60, y: slotValues.heading ? 270 : 180, width: 960, height: 600 },
+        },
+        // Body text
+        {
+          type: 'text' as const,
+          content: slotValues.body ?? '',
+          style: { family: '@body', size: 38, color: '#e6edf3' },
+          layout: { x: 80, y: slotValues.heading ? 300 : 210, width: 920 },
+        },
+        // Footnote as comment
+        ...(slotValues.footnote ? [{
+          type: 'text' as const,
+          content: `// ${slotValues.footnote}`,
+          style: { family: '@body', size: 28, color: '#8b949e' },
+          layout: { x: 80, y: 1600, width: 920 },
+        }] : []),
+        // Slide counter
+        {
+          type: 'text' as const,
+          content: `[${index + 1}/${total}]`,
+          style: { family: '@body', size: 24, color: '#8b949e', align: 'right' as const },
+          layout: { x: 800, y: 1860, width: 200 },
+        },
+      ],
     }
-
-    // Body with code-block style
-    if (slide.body) {
-      // Subtle background for code block
-      const bodyLines = wrapText(slide.body, charsPerLine)
-      const blockHeight = bodyLines.length * bodySize * 1.5 + 40
-      elements.push(
-        `<rect x="${sidePad - 20}" y="${y - 30}" width="${contentWidth + 40}" height="${blockHeight}" rx="8" fill="#161b22"/>`
-      )
-
-      for (const line of bodyLines) {
-        elements.push(
-          `<text x="${sidePad}" y="${y}" font-family="${escapeXml(monoFont)}" font-size="${bodySize}" fill="${textColor}">${escapeXml(line)}</text>`
-        )
-        y += bodySize * 1.5
-      }
-    }
-
-    // Footnote
-    if (slide.footnote) {
-      elements.push(
-        `<text x="${sidePad}" y="${height - 320}" font-family="${escapeXml(monoFont)}" font-size="28" fill="${dimColor}">// ${escapeXml(slide.footnote)}</text>`
-      )
-    }
-
-    // Slide counter
-    elements.push(
-      `<text x="${width - sidePad}" y="${height - 40}" font-family="${escapeXml(monoFont)}" font-size="24" fill="${dimColor}" text-anchor="end">[${index + 1}/${total}]</text>`
-    )
-
-    const svg = `<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
-  <rect width="${width}" height="${height}" fill="${bgColor}"/>
-  ${elements.join('\n  ')}
-</svg>`
-
-    return await sharp(Buffer.from(svg)).png().toBuffer()
   },
 }

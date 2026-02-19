@@ -8,7 +8,7 @@ const testBrand: BrandPack = {
   tone: 'friendly',
   taboo: ['hustle', 'grind', '10x'],
   formatting: { emojis: false },
-  visual: { colors: ['#000'], fonts: ['Inter'] },
+  visual: { colors: { primary: '#000', background: '#000', text: '#fff' }, fonts: { heading: 'Inter', body: 'Inter' } },
 }
 
 const goodContent = {

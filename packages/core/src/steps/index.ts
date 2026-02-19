@@ -1,6 +1,7 @@
 export type { Step, StepContext, StepEvent, Logger } from './types.ts'
 export { defineStep } from './defineStep.ts'
 export { slideshow } from './slideshow.ts'
+export { content } from './content.ts'
 export { caption } from './caption.ts'
 export { score } from './score.ts'
 export { render } from './render.ts'

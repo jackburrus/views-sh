@@ -34,8 +34,17 @@ export default defineBrand({
     bannedClaims: [],
   },
   visual: {
-    colors: ['#1a1a2e', '#16213e', '#0f3460', '#e94560'],
-    fonts: ['Inter', 'JetBrains Mono'],
+    colors: {
+      primary: '#1a1a2e',
+      secondary: '#16213e',
+      accent: '#e94560',
+      background: '#0f3460',
+      text: '#ffffff',
+    },
+    fonts: {
+      heading: 'Inter',
+      body: 'JetBrains Mono',
+    },
   },
 })
 `

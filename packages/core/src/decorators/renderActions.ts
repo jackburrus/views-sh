@@ -1,26 +1,43 @@
 import type { ViewsClient } from '../client/types.ts'
-import { renderSlides } from '../renderers/sharp.ts'
-import type { Slide } from '../renderers/types.ts'
+import type { Frame } from '../layout/types.ts'
+import { renderFrame, renderFrames } from '../layout/renderer.ts'
+import { resolveTemplate } from '../templates/registry.ts'
 
 export type RenderParams = {
-  slides: Slide[]
+  frames: Frame[]
   outputDir?: string
   template?: string
 }
 
 export function renderActions(client: ViewsClient) {
   return {
-    renderSlides: async (params: RenderParams) => {
+    renderFrames: async (params: RenderParams) => {
       const dimensions = client.platform.dimensions.carousel ?? client.platform.dimensions.image
-      const safeZone = client.platform.rules.textPlacement?.safeZone
       const outputDir = params.outputDir ?? './output'
 
-      return renderSlides(params.slides, {
+      // If a template is specified, use it to build frames from slot values
+      if (params.template) {
+        const template = resolveTemplate(params.template)
+        if (template) {
+          // Use the template's dimensions
+          return renderFrames(params.frames, {
+            brand: client.brand,
+            dimensions: template.dimensions,
+            outputDir,
+          })
+        }
+      }
+
+      return renderFrames(params.frames, {
         brand: client.brand,
         dimensions,
-        safeZone,
         outputDir,
       })
+    },
+
+    renderSingleFrame: async (frame: Frame) => {
+      const dimensions = client.platform.dimensions.carousel ?? client.platform.dimensions.image
+      return renderFrame(frame, { brand: client.brand, dimensions })
     },
   }
 }

@@ -1,5 +1,5 @@
-export type { Template, Slide } from './types.ts'
-export { registerTemplate, resolveTemplate, listTemplates, getTemplates, registerTemplates } from './registry.ts'
+export type { Template, TemplateSlot } from './types.ts'
+export { registerTemplate, resolveTemplate, listTemplates, getTemplates, registerTemplates, findTemplates } from './registry.ts'
 
 // Built-in templates
 export { basicTemplate, devlogTemplate } from './tiktok/index.ts'

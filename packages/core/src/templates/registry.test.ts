@@ -1,15 +1,14 @@
-import { test, expect, beforeEach } from 'bun:test'
+import { test, expect } from 'bun:test'
 import {
   registerTemplate,
   resolveTemplate,
   listTemplates,
   getTemplates,
-  registerTemplates,
+  findTemplates,
 } from './registry.ts'
 import type { Template } from './types.ts'
 
 // The built-in templates are auto-registered by importing templates/index.ts
-// Import it to ensure registration
 import './index.ts'
 
 test('built-in templates are registered', () => {
@@ -41,7 +40,12 @@ test('registerTemplate adds a custom template', () => {
     id: 'test-custom',
     name: 'Test Custom',
     platform: 'test',
-    renderSlide: async () => Buffer.from('test'),
+    dimensions: { width: 1080, height: 1080 },
+    slots: [{ name: 'body', accepts: ['text'], required: true }],
+    baseFrame: ({ slotValues }) => ({
+      elements: [{ type: 'text', content: slotValues.body ?? '' }],
+      background: { color: '#000' },
+    }),
   }
 
   registerTemplate(custom)
@@ -53,4 +57,22 @@ test('registerTemplate adds a custom template', () => {
 test('getTemplates returns the full map', () => {
   const map = getTemplates()
   expect(map.size).toBeGreaterThanOrEqual(7)
+})
+
+test('findTemplates filters by platform', () => {
+  const tiktokTemplates = findTemplates({ platform: 'tiktok' })
+  expect(tiktokTemplates.length).toBeGreaterThanOrEqual(2)
+  for (const t of tiktokTemplates) {
+    expect(t.platform).toBe('tiktok')
+  }
+})
+
+test('findTemplates filters by tags', () => {
+  const carouselTemplates = findTemplates({ tags: ['carousel'] })
+  expect(carouselTemplates.length).toBeGreaterThanOrEqual(1)
+})
+
+test('findTemplates returns all when no filters', () => {
+  const all = findTemplates()
+  expect(all.length).toBeGreaterThanOrEqual(7)
 })

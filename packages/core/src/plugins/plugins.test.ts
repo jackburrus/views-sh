@@ -11,7 +11,12 @@ test('definePlugin registers templates automatically', () => {
     id: 'plugin-test-template',
     name: 'Plugin Test',
     platform: 'test',
-    renderSlide: async () => Buffer.from('test'),
+    dimensions: { width: 1080, height: 1080 },
+    slots: [{ name: 'body', accepts: ['text'], required: true }],
+    baseFrame: ({ slotValues }) => ({
+      elements: [{ type: 'text', content: slotValues.body ?? '' }],
+      background: { color: '#000' },
+    }),
   }
 
   const plugin = definePlugin({
@@ -66,7 +71,21 @@ test('plugin with decorator', () => {
   })
 
   expect(plugin.decorator).toBeDefined()
-  // Decorator can be used with client.extend()
   const result = plugin.decorator!({} as any)
   expect((result as any).customAction()).toBe('hello from plugin')
+})
+
+test('plugin with hooks', () => {
+  let onRegisterCalled = false
+
+  definePlugin({
+    id: 'hooks-plugin',
+    name: 'Hooks Plugin',
+    version: '1.0.0',
+    hooks: {
+      onRegister: () => { onRegisterCalled = true },
+    },
+  })
+
+  expect(onRegisterCalled).toBe(true)
 })

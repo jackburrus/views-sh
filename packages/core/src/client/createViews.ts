@@ -15,7 +15,7 @@ function makeExtend(current: ViewsClient): ViewsClient['extend'] {
 
 export function createViews(config: ViewsConfig): ViewsClient {
   const brand: BrandPack = typeof config.brand === 'string'
-    ? { voice: '', tone: '', visual: { colors: [], fonts: [] } }
+    ? { voice: '', tone: '', visual: { colors: { primary: '#1a1a2e', background: '#000000', text: '#ffffff' }, fonts: { heading: 'sans-serif', body: 'sans-serif' } } }
     : config.brand
 
   const client: ViewsClient = {

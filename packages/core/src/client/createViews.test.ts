@@ -9,7 +9,7 @@ import type { BrandPack } from '../brand/types.ts'
 const testBrand: BrandPack = {
   voice: 'Casual',
   tone: 'friendly',
-  visual: { colors: ['#000'], fonts: ['Inter'] },
+  visual: { colors: { primary: '#000', background: '#000', text: '#fff' }, fonts: { heading: 'Inter', body: 'Inter' } },
 }
 
 const mockSlideshow = {

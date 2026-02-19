@@ -38,7 +38,7 @@ const testProvider: Provider = {
 const testBrand: BrandPack = {
   voice: 'Casual',
   tone: 'friendly',
-  visual: { colors: ['#000'], fonts: ['sans-serif'] },
+  visual: { colors: { primary: '#000', background: '#000', text: '#fff' }, fonts: { heading: 'sans-serif', body: 'sans-serif' } },
 }
 
 let callCount = 0

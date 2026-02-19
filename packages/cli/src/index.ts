@@ -14,6 +14,8 @@ import { renderCommand } from './commands/render.ts'
 import { resumeCommand } from './commands/resume.ts'
 import { packCommand } from './commands/pack.ts'
 import { serveCommand } from './commands/serve.ts'
+import { createCommand } from './commands/create.ts'
+import { analyzeCommand } from './commands/analyze.ts'
 
 const main = defineCommand({
   meta: {
@@ -31,6 +33,8 @@ const main = defineCommand({
     lint: lintCommand,
     score: scoreCommand,
     cache: cacheCommand,
+    create: createCommand,
+    analyze: analyzeCommand,
     slideshow: slideshowCommand,
     caption: captionCommand,
     render: renderCommand,

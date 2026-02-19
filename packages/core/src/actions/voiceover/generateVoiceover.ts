@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Slide } from '../../renderers/types.ts'
+import type { Slide } from '../slideshow/generateSlideshow.ts'
 
 export const voiceoverSchema = z.object({
   segments: z.array(z.object({

@@ -1,3 +1,24 @@
+export type ColorRoles = {
+  primary: string
+  secondary?: string
+  accent?: string
+  background: string
+  text: string
+  textSecondary?: string
+}
+
+export type FontRoles = {
+  heading: string
+  body: string
+  caption?: string
+}
+
+export type LogoConfig = {
+  path: string
+  width?: number
+  height?: number
+}
+
 export type BrandPack = {
   /** Brand voice description */
   voice: string
@@ -21,11 +42,11 @@ export type BrandPack = {
     requireSources: boolean
     bannedClaims?: string[]
   }
-  /** Visual identity */
+  /** Visual identity — semantic color and font roles */
   visual: {
-    colors: string[]
-    fonts: string[]
-    logoPath?: string
+    colors: ColorRoles
+    fonts: FontRoles
+    logo?: LogoConfig
   }
   /** Canonical product names / spellings */
   terminology?: Record<string, string>

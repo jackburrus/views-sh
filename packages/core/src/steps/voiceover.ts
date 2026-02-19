@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { defineStep } from './defineStep.ts'
 import { hash } from '../utils/hash.ts'
 import { generateVoiceover, type TTSProvider } from '../actions/voiceover/index.ts'
-import type { Slide } from '../renderers/types.ts'
+import type { Slide } from '../actions/slideshow/generateSlideshow.ts'
 
 const voiceoverInputSchema = z.object({
   topic: z.string().optional(),

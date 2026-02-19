@@ -75,7 +75,7 @@ export const scoreCommand = defineCommand({
       const scores = await evaluator.evaluate(content, {
         platform: config.platform,
         brand: typeof config.brand === 'string'
-          ? { voice: '', tone: '', visual: { colors: [], fonts: [] } }
+          ? { voice: '', tone: '', visual: { colors: { primary: '#000', background: '#000', text: '#fff' }, fonts: { heading: 'sans-serif', body: 'sans-serif' } } }
           : config.brand,
       })
       allScores.push(...scores)

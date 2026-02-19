@@ -1,1 +1,1 @@
-export type { Template, Slide } from '../renderers/types.ts'
+export type { Template, TemplateSlot } from '../renderers/types.ts'

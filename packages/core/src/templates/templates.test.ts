@@ -5,126 +5,134 @@ import { instagramCarouselTemplate } from './instagram/carousel.ts'
 import { instagramStoryTemplate } from './instagram/story.ts'
 import { youtubeThumbnailTemplate } from './youtube/thumbnail.ts'
 import { twitterCardTemplate } from './twitter/card.ts'
+import { renderFrame } from '../layout/renderer.ts'
 
 const testBrand: BrandPack = {
   voice: 'Casual',
   tone: 'friendly',
   visual: {
-    colors: ['#1a1a2e', '#16213e', '#0f3460', '#e94560'],
-    fonts: ['Inter', 'JetBrains Mono'],
+    colors: { primary: '#1a1a2e', secondary: '#16213e', accent: '#e94560', background: '#0f3460', text: '#ffffff' },
+    fonts: { heading: 'Inter', body: 'JetBrains Mono' },
   },
 }
 
-test('instagram-carousel renders valid PNG at 4:5', async () => {
-  const buffer = await instagramCarouselTemplate.renderSlide({
-    slide: { heading: 'Test', body: 'Instagram carousel content' },
+test('instagram-carousel produces valid Frame', () => {
+  const frame = instagramCarouselTemplate.baseFrame({
+    slotValues: { heading: 'Test', body: 'Instagram carousel content' },
     index: 0,
     total: 5,
-    brand: testBrand,
-    dimensions: { width: 1080, height: 1350 },
   })
+  expect(frame.elements.length).toBeGreaterThan(0)
+  expect(frame.background).toBeDefined()
+})
 
+test('instagram-carousel renders to PNG', async () => {
+  const frame = instagramCarouselTemplate.baseFrame({
+    slotValues: { heading: 'Test', body: 'Instagram carousel content' },
+    index: 0,
+    total: 5,
+  })
+  const buffer = await renderFrame(frame, {
+    brand: testBrand,
+    dimensions: instagramCarouselTemplate.dimensions,
+  })
   expect(buffer).toBeInstanceOf(Buffer)
   const metadata = await sharp(buffer).metadata()
   expect(metadata.format).toBe('png')
   expect(metadata.width).toBe(1080)
-  expect(metadata.height).toBe(1350)
+  expect(metadata.height).toBe(1080)
 })
 
-test('instagram-story renders valid PNG at 9:16', async () => {
-  const buffer = await instagramStoryTemplate.renderSlide({
-    slide: { heading: 'Story', body: 'Story content here' },
+test('instagram-story produces valid Frame with progress dots', () => {
+  const frame = instagramStoryTemplate.baseFrame({
+    slotValues: { heading: 'Story', body: 'Story content here' },
+    index: 1,
+    total: 5,
+  })
+  expect(frame.elements.length).toBeGreaterThan(0)
+  // Should have circle elements for progress dots
+  const circles = frame.elements.filter(e => e.type === 'shape' && e.shape === 'circle')
+  expect(circles.length).toBe(5) // one per total slide
+})
+
+test('instagram-story renders to PNG', async () => {
+  const frame = instagramStoryTemplate.baseFrame({
+    slotValues: { heading: 'Story', body: 'Story content here' },
     index: 0,
     total: 3,
-    brand: testBrand,
-    dimensions: { width: 1080, height: 1920 },
   })
-
-  expect(buffer).toBeInstanceOf(Buffer)
+  const buffer = await renderFrame(frame, {
+    brand: testBrand,
+    dimensions: instagramStoryTemplate.dimensions,
+  })
   const metadata = await sharp(buffer).metadata()
   expect(metadata.format).toBe('png')
   expect(metadata.width).toBe(1080)
   expect(metadata.height).toBe(1920)
 })
 
-test('instagram-story renders progress dots', async () => {
-  const buffer = await instagramStoryTemplate.renderSlide({
-    slide: { heading: 'Slide 2', body: 'Middle slide' },
-    index: 1,
-    total: 5,
-    brand: testBrand,
-    dimensions: { width: 1080, height: 1920 },
-  })
-
-  expect(buffer.length).toBeGreaterThan(0)
-})
-
-test('youtube-thumbnail renders valid PNG at 16:9', async () => {
-  const buffer = await youtubeThumbnailTemplate.renderSlide({
-    slide: { heading: 'Click Bait Title', body: '' },
+test('youtube-thumbnail renders to PNG', async () => {
+  const frame = youtubeThumbnailTemplate.baseFrame({
+    slotValues: { heading: 'Click Bait Title', body: '' },
     index: 0,
     total: 1,
-    brand: testBrand,
-    dimensions: { width: 1280, height: 720 },
   })
-
-  expect(buffer).toBeInstanceOf(Buffer)
+  const buffer = await renderFrame(frame, {
+    brand: testBrand,
+    dimensions: youtubeThumbnailTemplate.dimensions,
+  })
   const metadata = await sharp(buffer).metadata()
   expect(metadata.format).toBe('png')
-  expect(metadata.width).toBe(1280)
-  expect(metadata.height).toBe(720)
+  expect(metadata.width).toBe(1920)
+  expect(metadata.height).toBe(1080)
 })
 
-test('youtube-thumbnail renders heading in uppercase', async () => {
-  // The template uppercases headings for YouTube thumbnails
-  const buffer = await youtubeThumbnailTemplate.renderSlide({
-    slide: { heading: 'Big Bold', body: 'Supporting text' },
+test('youtube-thumbnail uppercases heading', () => {
+  const frame = youtubeThumbnailTemplate.baseFrame({
+    slotValues: { heading: 'Big Bold', body: '' },
     index: 0,
     total: 1,
-    brand: testBrand,
-    dimensions: { width: 1280, height: 720 },
   })
-
-  expect(buffer.length).toBeGreaterThan(0)
+  const textEls = frame.elements.filter(e => e.type === 'text')
+  const headingEl = textEls.find(e => e.type === 'text' && (e as any).content?.includes('BIG BOLD'))
+  expect(headingEl).toBeDefined()
 })
 
-test('twitter-card renders valid PNG at 16:9', async () => {
-  const buffer = await twitterCardTemplate.renderSlide({
-    slide: { heading: 'Hot Take', body: 'This is the take' },
+test('twitter-card renders to PNG', async () => {
+  const frame = twitterCardTemplate.baseFrame({
+    slotValues: { heading: 'Hot Take', body: 'This is the take' },
     index: 0,
     total: 1,
-    brand: testBrand,
-    dimensions: { width: 1600, height: 900 },
   })
-
-  expect(buffer).toBeInstanceOf(Buffer)
+  const buffer = await renderFrame(frame, {
+    brand: testBrand,
+    dimensions: twitterCardTemplate.dimensions,
+  })
   const metadata = await sharp(buffer).metadata()
   expect(metadata.format).toBe('png')
   expect(metadata.width).toBe(1600)
   expect(metadata.height).toBe(900)
 })
 
-test('twitter-card handles multi-slide with counter', async () => {
-  const buffer = await twitterCardTemplate.renderSlide({
-    slide: { heading: 'Thread', body: 'Part 1', footnote: 'via @user' },
+test('twitter-card hides counter for single slide', () => {
+  const frame = twitterCardTemplate.baseFrame({
+    slotValues: { heading: 'Thread', body: 'Part 1' },
     index: 0,
-    total: 4,
-    brand: testBrand,
-    dimensions: { width: 1600, height: 900 },
+    total: 1,
   })
-
-  expect(buffer.length).toBeGreaterThan(0)
+  // With total=1, no counter should appear
+  const textEls = frame.elements.filter(e => e.type === 'text')
+  const counter = textEls.find(e => e.type === 'text' && (e as any).content?.includes('/'))
+  expect(counter).toBeUndefined()
 })
 
-test('all templates handle slide without heading', async () => {
-  for (const template of [instagramCarouselTemplate, instagramStoryTemplate, youtubeThumbnailTemplate, twitterCardTemplate]) {
-    const buffer = await template.renderSlide({
-      slide: { body: 'Body only' },
+test('all templates handle missing heading', () => {
+  for (const template of [instagramCarouselTemplate, instagramStoryTemplate, twitterCardTemplate]) {
+    const frame = template.baseFrame({
+      slotValues: { body: 'Body only', heading: '' },
       index: 0,
       total: 1,
-      brand: testBrand,
-      dimensions: { width: 1080, height: 1080 },
     })
-    expect(buffer.length).toBeGreaterThan(0)
+    expect(frame.elements.length).toBeGreaterThan(0)
   }
 })

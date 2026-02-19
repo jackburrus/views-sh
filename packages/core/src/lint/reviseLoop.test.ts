@@ -9,7 +9,7 @@ const testBrand: BrandPack = {
   voice: 'Casual',
   tone: 'friendly',
   taboo: ['hustle'],
-  visual: { colors: ['#000'], fonts: ['Inter'] },
+  visual: { colors: { primary: '#000', background: '#000', text: '#fff' }, fonts: { heading: 'Inter', body: 'Inter' } },
 }
 
 test('reviseLoop passes clean content through', async () => {
